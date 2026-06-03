@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String                  @id @default(cuid())
+  handle          String                  @unique
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  profile         CFProfile?
+  aiReports       AIReport[]
+  recommendations ProblemRecommendation[]
+}
+
+model CFProfile {
+  id               String           @id @default(cuid())
+  userId           String           @unique
+  handle           String           @unique
+  rating           Int?
+  maxRating        Int?
+  rank             String?
+  maxRank          String?
+  avatar           String?
+  country          String?
+  organization     String?
+  contribution     Int              @default(0)
+  registrationTime DateTime?
+  lastOnlineTime   DateTime?
+  totalSolved      Int              @default(0)
+  totalSubmissions Int              @default(0)
+  contestCount     Int              @default(0)
+  acceptanceRate   Float            @default(0)
+  cachedAt         DateTime         @default(now())
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissions      Submission[]
+  contestHistory   ContestHistory[]
+  tagStats         TagStat[]
+  ratingStats      RatingStat[]
+
+  @@index([handle])
+}
+
+model Submission {
+  id             String    @id @default(cuid())
+  cfId           BigInt    @unique
+  profileId      String
+  contestId      Int?
+  problemIndex   String?
+  problemName    String
+  problemRating  Int?
+  tags           String[]
+  verdict        String
+  language       String?
+  timeConsumed   Int?
+  memoryConsumed Int?
+  submittedAt    DateTime
+  profile        CFProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, submittedAt])
+  @@index([profileId, verdict])
+  @@index([profileId, problemRating])
+}
+
+model ContestHistory {
+  id             String    @id @default(cuid())
+  cfId           Int
+  profileId      String
+  contestName    String
+  rank           Int?
+  oldRating      Int?
+  newRating      Int?
+  ratingChange   Int?
+  unrated        Boolean   @default(false)
+  participatedAt DateTime
+  profile        CFProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, cfId])
+  @@index([profileId, participatedAt])
+}
+
+model TagStat {
+  id          String    @id @default(cuid())
+  profileId   String
+  tag         String
+  solved      Int       @default(0)
+  attempted   Int       @default(0)
+  avgRating   Float     @default(0)
+  successRate Float     @default(0)
+  profile     CFProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, tag])
+}
+
+model RatingStat {
+  id           String    @id @default(cuid())
+  profileId    String
+  ratingBucket Int
+  solved       Int       @default(0)
+  attempted    Int       @default(0)
+  successRate  Float     @default(0)
+  profile      CFProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, ratingBucket])
+}
+
+model AIReport {
+  id            String   @id @default(cuid())
+  userId        String
+  handle        String
+  targetRating  Int
+  currentRating Int
+  provider      String
+  summary       String   @db.Text
+  weaknesses    Json
+  roadmap       Json
+  dailyPlan     Json
+  milestones    Json
+  generatedAt   DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, generatedAt])
+  @@index([handle, targetRating])
+}
+
+model ProblemRecommendation {
+  id          String   @id @default(cuid())
+  userId      String
+  handle      String
+  problemId   String
+  problemName String
+  rating      Int
+  tags        String[]
+  url         String
+  reason      String
+  priority    Int      @default(0)
+  solved      Boolean  @default(false)
+  generatedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, solved])
+}
