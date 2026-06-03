@@ -72,7 +72,7 @@ const aiLimiter = rateLimit({
 app.use('/api', defaultLimiter);
 
 // ── Routes ────────────────────────────────────────────────────────────────────
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', async (_req: import('express').Request, res: import('express').Response) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: 'ok', db: 'connected', timestamp: new Date().toISOString() });
